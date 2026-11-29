@@ -43,25 +43,28 @@ export function createMessenger(config, events = {}) {
     } catch {}
   }
 
+  // store отдаёт данные через .data, тестовые конфиги — напрямую
+  const base = config.data && typeof config.data === 'object' ? config.data : config
+
   let transport = null
   let focused = true
   const seenAuthors = {} // roomId -> Set(uid), кому уже отдавали историю
 
   const state = {
     profile: null,
-    rooms: [], // [{ id, code, roomId, name, ownerUid, joinedAt }]
+    rooms: Array.isArray(base.rooms) ? [...base.rooms] : [], // [{ id, code, roomId, name, ownerUid, joinedAt }]
     messages: {}, // roomId -> channelId -> [msg]
     members: {}, // roomId -> uid -> member
     presence: {}, // roomId -> { roomName, channels: { uid: {...} } }
-    dms: config.dms || {}, // peerUid -> { peer, messages }
+    dms: base.dms || {}, // peerUid -> { peer, messages }
     keys: {}, // roomId -> CryptoKey
     status: 'idle',
     broker: null,
-    activeRoomId: config.activeRoomId || null,
-    activeChannelId: config.activeChannelId || {},
+    activeRoomId: base.activeRoomId || null,
+    activeChannelId: base.activeChannelId || {},
     voice: { channelId: null, active: false, muted: false, peers: [] },
     unread: {},
-    customChannels: config.customChannels || {}, // roomId -> [{ id, name }]
+    customChannels: base.customChannels || {}, // roomId -> [{ id, name }]
   }
 
   /* ---------------- профиль ---------------- */
@@ -177,7 +180,7 @@ export function createMessenger(config, events = {}) {
     ensureTransport()
     subscribeRoom(room)
     emit('rooms', state.rooms)
-    broadcastPresence(room)
+    broadcastPresence(room, { requestHistory: true })
     emit('joined', room)
     emit('state', snapshot())
     return room
@@ -214,7 +217,7 @@ export function createMessenger(config, events = {}) {
 
   /* ---------------- присутствие ---------------- */
 
-  function broadcastPresence(only) {
+  function broadcastPresence(only, { requestHistory = false } = {}) {
     if (!transport || !state.profile) return
     const rooms = only ? [only] : state.rooms
     for (const room of rooms) {
@@ -229,6 +232,7 @@ export function createMessenger(config, events = {}) {
             muted: state.voice.muted,
           }),
           channels: state.customChannels[room.roomId] || [],
+          ...(requestHistory ? { requestHistory: true } : {}),
         },
         { retain: true },
       )
@@ -265,6 +269,7 @@ export function createMessenger(config, events = {}) {
     }
     // Новому участнику сразу отдаём историю переписки.
     if (isNew) offerHistory(roomId, presence.uid)
+    else if (presence.requestHistory) offerHistory(roomId, presence.uid, true)
     emit('members', { roomId })
     emit('state', snapshot())
   }
@@ -360,10 +365,10 @@ export function createMessenger(config, events = {}) {
 
   /* ---------------- история ---------------- */
 
-  function offerHistory(roomId, peerUid) {
+  function offerHistory(roomId, peerUid, force = false) {
     if (!peerUid || peerUid === state.profile?.uid || !transport) return
     const seen = seenAuthors[roomId] || (seenAuthors[roomId] = new Set())
-    if (seen.has(peerUid)) return
+    if (!force && seen.has(peerUid)) return
     const key = state.keys[roomId]
     if (!key) return
     const messages = Object.values(state.messages[roomId] || {}).flat()
@@ -405,6 +410,7 @@ export function createMessenger(config, events = {}) {
         muted: state.voice.muted,
       }),
       channels: state.customChannels[room.roomId] || [],
+      requestHistory: true,
     }, { retain: true })
     emit('toast', { type: 'info', message: 'Запросили свежую историю у участников' })
   }
@@ -705,6 +711,7 @@ export function createMessenger(config, events = {}) {
           state.keys[room.roomId] = key
           if (!state.messages[room.roomId]) state.messages[room.roomId] = {}
           subscribeRoom(room)
+          broadcastPresence(room, { requestHistory: true })
           emit('state', snapshot())
           emit('messages', { roomId: room.roomId, channelId: activeChannel(room) })
         })

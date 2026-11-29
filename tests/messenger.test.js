@@ -156,3 +156,34 @@ describe('ByAzen messenger', () => {
     outsider.messenger.leaveRoom(roomId)
   }, 30000)
 })
+
+describe('ByAzen persistence', () => {
+  it('сохранённые комнаты и сообщения восстанавливаются после перезапуска', async () => {
+    const code = generateCode()
+
+    // Друг (другой пользователь) уже в комнате и хранит историю
+    const friend = await makeClient('Friend')
+    const roomId = (await friend.messenger.joinRoom({ code, name: 'Долгая комната' })).roomId
+    await friend.messenger.sendMessage('сообщение из прошлого')
+
+    // Пользователь заходит с нуля, пишет сообщение и «перезапускает» приложение
+    const user = await makeClient('PersistUser')
+    await user.messenger.joinRoom({ code, name: 'Долгая комната' })
+    await user.messenger.sendMessage('моё сообщение')
+    await waitFor(() => (friend.messenger.state.messages[roomId]?.general || []).some((m) => m.text === 'моё сообщение'), { timeout: 15000 })
+
+    expect(user.config.data.rooms).toHaveLength(1)
+    expect(user.config.data.rooms[0].code).toBe(code)
+
+    const restarted = createMessenger(user.config, {})
+    restarted.start()
+    await waitFor(() => restarted.state.keys[roomId], { timeout: 15000 })
+    await waitFor(() => {
+      const list = restarted.state.messages[roomId]?.general || []
+      return list.some((m) => m.text === 'моё сообщение') && list.some((m) => m.text === 'сообщение из прошлого')
+    }, { timeout: 20000 })
+    expect(restarted.state.rooms[0].name).toBe('Долгая комната')
+
+    friend.messenger.leaveRoom(roomId)
+  }, 60000)
+})
