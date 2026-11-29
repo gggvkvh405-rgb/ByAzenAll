@@ -1,0 +1,153 @@
+name: Build ByAzen
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Опубликовать GitHub Release с готовым exe'
+        type: boolean
+        default: true
+      version:
+        description: 'Версия релиза (например 1.0.0)'
+        default: '1.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  test:
+    name: Тесты
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  windows:
+    name: Windows exe
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Собрать portable exe и установщик
+        run: npx electron-builder --win --publish never
+      - name: Показать артефакты
+        shell: pwsh
+        run: Get-ChildItem release | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ByAzen-windows
+          path: |
+            release/*.exe
+          retention-days: 30
+      - name: Публикация релиза
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version) }}
+          name: ByAzen ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version) }}
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: false
+          body: |
+            ## ByAzen — зашифрованный мессенджер
+
+            ### Как начать
+            1. Скачай **ByAzen-1.0.0-portable.exe** (ниже, раздел Assets) — установка не нужна.
+            2. Открой, задай имя, нажми **«Создать комнату»**.
+            3. Скопируй код комнаты и отправь другу.
+            4. Друг скачивает этот же exe → **«Присоединиться по коду»** → вставляет код.
+            5. Переписывайтесь в каналах, заходите в голосовой канал **General** — микрофон включится сам.
+
+            ### Что внутри
+            - текстовые каналы, реакции, личные сообщения (E2E);
+            - голосовые каналы (WebRTC, звук идёт напрямую между участниками);
+            - сквозное шифрование AES-256-GCM, ключ выводится из кода комнаты;
+            - portable exe (без установки) и установщик setup.exe.
+
+            > Приложение не требует своего сервера: сообщения передаются через публичные MQTT-брокеры (HiveMQ / EMQX / Mosquitto) в зашифрованном виде, голос — P2P.
+          files: |
+            release/*.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  android:
+    name: Android APK
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Android SDK уже предустановлен на ubuntu-latest (раннеры GitHub содержат build-tools и platform 34)
+      - name: Собрать веб-часть и синхронизировать Capacitor
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+      - name: Подписать APK постоянным ключом
+        env:
+          KEYSTORE_B64: ${{ secrets.BYAZEN_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/keystore.jks
+          else
+            keytool -genkeypair -v -keystore android/keystore.jks -alias byazen \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass byazen-release -keypass byazen-release \
+              -dname "CN=ByAzen, O=ByAzen, C=RU"
+          fi
+      - name: Собрать release APK и AAB
+        working-directory: android
+        env:
+          BYAZEN_KEYSTORE_PASSWORD: byazen-release
+          BYAZEN_KEY_ALIAS: byazen
+          BYAZEN_KEY_PASSWORD: byazen-release
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease bundleRelease --no-daemon
+      - name: Переименовать артефакты
+        run: |
+          mkdir -p release-android
+          cp android/app/build/outputs/apk/release/app-release.apk release-android/ByAzen-1.0.0.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab release-android/ByAzen-1.0.0.aab
+          ls -lh release-android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ByAzen-android
+          path: release-android/*
+          retention-days: 30
+      - name: Публикация в релиз
+        if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.publish_release == 'true'
+        uses: softprops/action-gh-release@v2
+        continue-on-error: true
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version) }}
+          name: ByAzen ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', github.event.inputs.version) }}
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: false
+          files: |
+            release-android/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

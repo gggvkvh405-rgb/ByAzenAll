@@ -1,0 +1,13 @@
+{
+  "appId": "com.byazen.messenger",
+  "appName": "ByAzen",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#07060d"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ByAzen</string>
+    <string name="title_activity_main">ByAzen</string>
+    <string name="package_name">com.byazen.messenger</string>
+    <string name="custom_url_scheme">com.byazen.messenger</string>
+</resources>
