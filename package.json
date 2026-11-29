@@ -1,0 +1,86 @@
+{
+  "name": "byazen",
+  "productName": "ByAzen",
+  "version": "1.0.0",
+  "description": "ByAzen — тёмный мессенджер с голосовыми каналами",
+  "private": true,
+  "main": "electron/main.cjs",
+  "author": "ByAzen",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "vitest run",
+    "start": "electron .",
+    "desktop:win": "npm run build && electron-builder --win --publish never",
+    "desktop:linux": "npm run build && electron-builder --linux --publish never",
+    "broker": "node server/dev-broker.mjs"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "aedes": "^0.51.3",
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8",
+    "ws": "^8.18.0"
+  },
+  "build": {
+    "appId": "com.byazen.messenger",
+    "productName": "ByAzen",
+    "asar": true,
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "ByAzen-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "ByAzen-${version}-portable.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "ByAzen-${version}-setup.${ext}",
+      "shortcutName": "ByAzen"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network",
+      "icon": "build/icon.png"
+    },
+    "publish": null,
+    "npmRebuild": false
+  }
+}
