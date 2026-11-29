@@ -1,6 +1,7 @@
 import React from 'react'
 import Logo, { RoomGlyph } from './Logo.jsx'
 import {
+  HashIcon,
   HomeIcon,
   CompassIcon,
   LayersIcon,
@@ -21,7 +22,7 @@ const DECOR = [
   { icon: BoxIcon, label: 'Builders' },
 ]
 
-export default function Sidebar({ state, onOpenHome, onOpenProfile, view }) {
+export default function Sidebar({ state, onOpenHome, onOpenProfile, view, isMobile, onToggleChannels }) {
   const rooms = state.rooms || []
   return (
     <aside className="guilds">
@@ -35,6 +36,11 @@ export default function Sidebar({ state, onOpenHome, onOpenProfile, view }) {
       >
         <HomeIcon size={22} />
       </button>
+      {isMobile && state.rooms.length > 0 && (
+        <button className="guild-btn guild-btn--channels" onClick={onToggleChannels} title="Каналы">
+          <HashIcon size={20} />
+        </button>
+      )}
       <div className="guilds__sep" />
       {rooms.map((room) => (
         <button

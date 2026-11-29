@@ -15,14 +15,20 @@
     "start": "electron .",
     "desktop:win": "npm run build && electron-builder --win --publish never",
     "desktop:linux": "npm run build && electron-builder --linux --publish never",
-    "broker": "node server/dev-broker.mjs"
+    "broker": "node server/dev-broker.mjs",
+    "cap:sync": "npm run build && npx cap sync android",
+    "android:debug": "npm run cap:sync && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run cap:sync && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.4",
+    "@capacitor/core": "^6.2.4",
     "mqtt": "^5.10.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@capacitor/cli": "^6.2.4",
     "@vitejs/plugin-react": "^4.3.4",
     "aedes": "^0.51.3",
     "electron": "^33.4.11",

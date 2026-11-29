@@ -5,3 +5,13 @@ release/
 .DS_Store
 screenshots/
 *.log
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/keystore.jks
+android/app/src/main/assets/public/
+*.apk
+*.aab
+*.jks
+*.keystore

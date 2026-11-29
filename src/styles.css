@@ -690,3 +690,106 @@ input {
 .conn-status__menu li { padding: 5px 8px; border-radius: 7px; font-size: 11.5px; color: var(--text-dim); background: rgba(255, 255, 255, 0.03); }
 .conn-status__menu li.is-active { color: #c4b5fd; background: rgba(139, 92, 246, 0.2); }
 .conn-status__warn { color: #fca5a5 !important; }
+
+/* ---------- мобильная версия (APK и узкие окна) ---------- */
+
+.shell--mobile {
+  grid-template-columns: 64px 1fr;
+  position: relative;
+}
+
+.shell--mobile .channels,
+.shell--mobile .members {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 55;
+  width: min(86vw, 320px);
+  transform: translateX(-105%);
+  transition: transform 0.24s ease;
+  box-shadow: 0 0 50px rgba(0, 0, 0, 0.6);
+  display: flex;
+}
+.shell--mobile .members {
+  right: 0;
+  left: auto;
+  width: min(86vw, 320px);
+  transform: translateX(105%);
+}
+.shell--mobile.shell--panel-channels .channels,
+.shell--mobile.shell--panel-members .members {
+  transform: none;
+}
+
+.mobile-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(4, 3, 9, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.mobile-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line-soft);
+  background: rgba(10, 8, 18, 0.9);
+  flex: none;
+}
+.mobile-bar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-dim);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.mobile-bar button:active { background: rgba(139, 92, 246, 0.2); color: #fff; }
+.mobile-bar__title { flex: 1; text-align: center; font-size: 12.5px; font-weight: 700; color: #c4b5fd; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guild-btn--channels { border-style: solid; color: #c4b5fd; }
+
+@media (max-width: 900px) {
+  .app { padding: 0; }
+  .shell { height: 100%; }
+  .shell--mobile .channels { display: flex; }
+  .shell--mobile .members { display: flex; }
+  .chat__header { padding: 8px 10px; }
+  .chat__header-actions > button:nth-child(1),
+  .chat__header-actions > button:nth-child(4),
+  .chat__search { display: none; }
+  .chat__title h2 { font-size: 14.5px; }
+  .chat__scroll { padding: 12px 10px 6px; }
+  .chat__welcome { flex-direction: column; gap: 10px; padding: 16px 2px; }
+  .chat__welcome-icon { width: 52px; height: 52px; }
+  .chat__welcome h1 { font-size: 18px; }
+  .composer { padding: 8px 8px 10px; }
+  .composer__box { padding: 5px 6px; border-radius: 13px; }
+  .composer__tools button:not(:last-of-type) { display: none; }
+  .message { gap: 9px; padding: 6px 4px; }
+  .message__avatar { transform: scale(0.9); }
+  .message__text { font-size: 13.5px; }
+  .members { width: auto; }
+  .voice-panel { left: 8px; right: 8px; bottom: 8px; width: auto; }
+  .voice-panel__people { grid-template-columns: repeat(2, 1fr); }
+  .welcome { padding: 22px 14px; }
+  .welcome__hero h1 { font-size: 30px; }
+  .welcome__actions { flex-direction: column; width: 100%; }
+  .welcome__actions .btn { width: 100%; justify-content: center; }
+  .modal { padding: 18px; }
+  .modal-layer { padding: 12px; }
+  .toasts { bottom: 14px; width: calc(100% - 24px); }
+  .toast { width: 100%; text-align: center; }
+}
+
+/* Отступы под системные панели Android */
+@supports (padding: max(0px)) {
+  .app { padding-top: max(0px, env(safe-area-inset-top)); }
+  .composer { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  .user-footer { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+}

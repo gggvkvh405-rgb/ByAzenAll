@@ -13,6 +13,7 @@ import RoomModal from './components/RoomModal.jsx'
 import VoicePanel from './components/VoicePanel.jsx'
 import DirectPanel from './components/DirectPanel.jsx'
 import Toasts from './components/Toasts.jsx'
+import { UsersIcon } from './icons.jsx'
 
 export default function App() {
   const [ready, setReady] = useState(false)
@@ -23,6 +24,18 @@ export default function App() {
   const [toasts, setToasts] = useState([])
   const [membersOpen, setMembersOpen] = useState(true)
   const [voiceOpen, setVoiceOpen] = useState(false)
+  const [mobilePanel, setMobilePanel] = useState(null) // 'rooms' | 'channels' | null
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 900px)').matches : false))
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 900px)')
+    const handler = (event) => {
+      setIsMobile(event.matches)
+      if (!event.matches) setMobilePanel(null)
+    }
+    query.addEventListener?.('change', handler)
+    return () => query.removeEventListener?.('change', handler)
+  }, [])
   const messengerRef = useRef(null)
 
   const toast = useCallback((payload) => {
@@ -104,10 +117,12 @@ export default function App() {
       openChannel: (channelId) => {
         setView({ type: 'chat' })
         messengerRef.current?.setActiveChannel(channelId)
+        setMobilePanel(null)
       },
       openDm: (uid, name) => {
         messengerRef.current?.openDm(uid, name)
         setView({ type: 'dm', peerUid: uid })
+        setMobilePanel(null)
       },
       joinVoice: async (channelId) => {
         const ok = await messengerRef.current?.joinVoice(channelId)
@@ -118,6 +133,7 @@ export default function App() {
       switchRoom: (roomId) => {
         messengerRef.current?.setActiveRoom(roomId)
         setView({ type: 'chat' })
+        setMobilePanel(null)
       },
       createRoom: async ({ code, name }) => {
         await messengerRef.current?.joinRoom({ code, name })
@@ -164,12 +180,14 @@ export default function App() {
   return (
     <div className="app">
       <div className="app__backdrop" />
-      <div className="shell">
+      <div className={`shell ${isMobile ? 'shell--mobile' : ''} ${mobilePanel ? `shell--panel-${mobilePanel}` : ''}`}>
         <Sidebar
           state={state}
           onOpenHome={() => setView({ type: 'home' })}
           onOpenProfile={() => setModal('profile')}
           view={view}
+          isMobile={isMobile}
+          onToggleChannels={() => setMobilePanel((value) => (value === 'channels' ? null : 'channels'))}
         />
 
         {activeRoom ? (
@@ -189,6 +207,17 @@ export default function App() {
               onOpenVoicePanel={() => setVoiceOpen(true)}
             />
             <main className="main">
+              {isMobile && (
+                <div className="mobile-bar">
+                  <button onClick={() => setMobilePanel((value) => (value === 'channels' ? null : 'channels'))}>
+                    ☰ <span>Каналы</span>
+                  </button>
+                  <span className="mobile-bar__title">{view.type === 'dm' ? 'Личные сообщения' : `# ${state.activeChannelId}`}</span>
+                  <button onClick={() => setMobilePanel((value) => (value === 'members' ? null : 'members'))}>
+                    <UsersIcon size={16} /> <span>{state.members.length}</span>
+                  </button>
+                </div>
+              )}
               {view.type === 'dm' ? (
                 <DirectPanel state={state} peerUid={view.peerUid} onSend={actions.send} onBack={() => setView({ type: 'chat' })} />
               ) : (
@@ -225,6 +254,10 @@ export default function App() {
           </main>
         )}
       </div>
+
+      {isMobile && mobilePanel && (
+        <div className="mobile-overlay" onClick={() => setMobilePanel(null)} />
+      )}
 
       {activeRoom && <VoicePanel state={state} room={activeRoom} onClose={() => setVoiceOpen(false)} open={voiceOpen} />}
 
