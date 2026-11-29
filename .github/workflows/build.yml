@@ -99,7 +99,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      # Android SDK уже предустановлен на ubuntu-latest (раннеры GitHub содержат build-tools и platform 34)
       - name: Собрать веб-часть и синхронизировать Capacitor
         run: |
           npm ci
